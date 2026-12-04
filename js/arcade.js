@@ -825,9 +825,53 @@ window.Arcade = (function () {
   const eventsApi = {
     trigger: triggerEvent,
     recent: recentEvents,
+    clearAll: clearAllEvents,
     apply: applyEvent,
     start: startEventListener,
   };
+
+  /* ================= Scores management (admin panel) ================
+   * The admin panel lists score totals per game and can delete one
+   * game's scores or wipe them all. These use the same anon-key REST
+   * calls as the chat clear (DELETE is allowed on these tables).
+   * Deleting is permanent — the panel confirms twice and reminds
+   * Joslyn about the backup file before wiping.
+   */
+  const SCORES_URL = SUPABASE_URL + "/rest/v1/game_scores";
+
+  // GET every score row (up to 1000), highest first. Returns [] on failure.
+  async function getAllScores() {
+    try {
+      const r = await fetch(SCORES_URL + "?select=game_id,player_name,score&order=score.desc&limit=1000", { headers: baseHeaders() });
+      if (!r.ok) return [];
+      const rows = await r.json();
+      return Array.isArray(rows) ? rows : [];
+    } catch (e) { return []; }
+  }
+
+  // DELETE every score for one game. Resolves true on success.
+  async function deleteGameScores(gameId) {
+    try {
+      const r = await fetch(SCORES_URL + "?game_id=eq." + encodeURIComponent(gameId), { method: "DELETE", headers: baseHeaders() });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+
+  // DELETE every score in the table. Resolves true on success.
+  async function wipeAllScores() {
+    try {
+      const r = await fetch(SCORES_URL, { method: "DELETE", headers: baseHeaders() });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+
+  // DELETE every row in the live-events log. Resolves true on success.
+  async function clearAllEvents() {
+    try {
+      const r = await fetch(EVENTS_URL, { method: "DELETE", headers: baseHeaders() });
+      return r.ok;
+    } catch (e) { return false; }
+  }
 
   /* ================= Live chat widget =================
    * Toggleable site-wide chat. The admin flips site_settings.chat_enabled;
@@ -1826,7 +1870,7 @@ window.Arcade = (function () {
    * to the same new value, or every open page will nag/reload forever.
    * Pages can opt out with window.ARCADE_NO_UPDATE=true.
    */
-  const ARCADE_BUILD = "2026-12-04.03";
+  const ARCADE_BUILD = "2026-12-04.04";
   let _updateHandled = false;
 
   function _siteBase() {
@@ -1948,6 +1992,7 @@ window.Arcade = (function () {
         // is missing, in which case fall back to the year-round art.
         if (wantXmas) veilUrl(function (u) { veil.style.backgroundImage = 'url("' + u + '")'; });
         wire();
+        applyVeilMode();
         return;
       }
       var st = document.createElement("style");
@@ -1969,6 +2014,29 @@ window.Arcade = (function () {
         veil.innerHTML = '<div class="av-shade"></div><div class="av-bar"><i></i></div>';
         document.body.insertBefore(veil, document.body.firstChild);
       wire();
+      applyVeilMode();
+    }
+    /* Admin override (site_settings.veil_mode, set in the admin panel):
+       "xmas" forces the Christmas art, "default" forces the year-round
+       art, anything else (or missing) keeps the automatic December
+       behaviour above. An explicit ?veil=xmas preview in the URL wins
+       over "default". The swap happens after the setting loads, so in
+       December with mode "default" the Christmas art may flash briefly
+       before correcting. */
+    function applyVeilMode() {
+      getSetting("veil_mode").then(function (mode) {
+        if (!veil) return;
+        mode = String(mode || "auto").toLowerCase();
+        if (mode === "xmas") {
+          var probe = new Image();
+          probe.onload = function () { veil.style.backgroundImage = 'url("' + _siteBase() + VEIL_XMAS + '")'; };
+          probe.onerror = function () {};
+          probe.src = _siteBase() + VEIL_XMAS;
+        } else if (mode === "default") {
+          if (/[?&]veil=xmas/.test(location.search || "")) return;
+          veil.style.backgroundImage = 'url("' + _siteBase() + VEIL_DEFAULT + '")';
+        }
+      });
     }
     if (document.body) build();
     else document.addEventListener("DOMContentLoaded", build);
@@ -2081,6 +2149,11 @@ window.Arcade = (function () {
       setActive: pdSetActive,
     },
     settings: settingsApi,
+    scores: {
+      all: getAllScores,
+      wipeGame: deleteGameScores,
+      wipeAll: wipeAllScores,
+    },
     checkAdmin: checkAdminPassword,
     fullscreen: { toggle: _fsToggle },
     offline: {

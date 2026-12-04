@@ -236,7 +236,7 @@
 if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.backgroundImage = 'url("img/loading-xmas.jpg")'; }</script>
 <header>
   <h1>* SANDBOX ARCADE</h1>
-  <p>* 28 games. The air is filled with determination.</p>
+  <p id="gameCount">* 28 games. The air is filled with determination.</p>
 </header>
 <div class="name-row">Playing as <strong id="pname">…</strong><button id="rename">change</button> &nbsp;·&nbsp; 💎 <strong id="gemsBal">0</strong> Gems</div>
 
@@ -421,6 +421,21 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
   });
   renderRecent();
 
+  /* ---------- hidden games (admin panel: site_settings.hidden_games) ---------- */
+  var hiddenSet = new Set();
+  function applyHiddenCount() {
+    var n = CARDS.filter(function (c) { return !hiddenSet.has(c.g.id); }).length;
+    var el = document.getElementById("gameCount");
+    if (el) el.textContent = "* " + n + " games. The air is filled with determination.";
+  }
+  try {
+    Arcade.settings.get("hidden_games").then(function (v) {
+      hiddenSet = new Set(String(v || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean));
+      applyFilter();
+      applyHiddenCount();
+    });
+  } catch (e) {}
+
   /* ---------- filter + sort + random ---------- */
   const filterInput = document.getElementById("gameFilter");
   const noResults = document.getElementById("noResults");
@@ -431,7 +446,7 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
     CARDS.forEach(function (c) {
       const matchQ = !q || c.g.title.toLowerCase().indexOf(q) !== -1 || c.g.id.indexOf(q) !== -1;
       const matchC = curCat === "all" || (curCat === "favs" ? favs.has(c.g.id) : c.g.cat === curCat);
-      const show = matchQ && matchC;
+      const show = matchQ && matchC && !hiddenSet.has(c.g.id);
       c.el.style.display = show ? "" : "none";
       if (show) visible++;
     });
