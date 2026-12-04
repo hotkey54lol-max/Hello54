@@ -236,7 +236,7 @@
 if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.backgroundImage = 'url("img/loading-xmas.jpg")'; }</script>
 <header>
   <h1>* SANDBOX ARCADE</h1>
-  <p>* 27 games. The air is filled with determination.</p>
+  <p>* 28 games. The air is filled with determination.</p>
 </header>
 <div class="name-row">Playing as <strong id="pname">…</strong><button id="rename">change</button> &nbsp;·&nbsp; 💎 <strong id="gemsBal">0</strong> Gems</div>
 
@@ -347,6 +347,7 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
     { id: "connectfour", emoji: "⭕", title: "Connect Four", cat: "classics" },
     { id: "mp-tictactoe",emoji: "🌐", title: "Tic-Tac-Toe Online", cat: "online" },
     // ---- END AGENT-B ----
+    { id: "dino",        emoji: "🦖", title: "Dino", cat: "classics", thumb: "img/thumbs/dino.svg", sub: "* the classic no-internet dino runner — except this one needs internet." },
   ];
   const BY_ID = {};
   GAMES.forEach(function (g) { BY_ID[g.id] = g; });
