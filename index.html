@@ -76,6 +76,28 @@
     font-family: inherit; font-size: 11px; padding: 10px 16px; cursor: pointer; border-radius: 0;
   }
   .searchbox button:hover { border-color: var(--ut-yellow); color: var(--ut-yellow); }
+  /* ---------- account box (sign up / sign in / display name) ---------- */
+  .accountbox {
+    max-width: 900px; margin: 10px auto 4px;
+    background: #000; border: 3px solid var(--ut-white); border-radius: 0;
+    padding: 16px 18px; text-align: center;
+  }
+  .accountbox h3 { font-size: 12px; letter-spacing: 1px; margin-bottom: 8px; }
+  .accountbox p { font-size: 9px; color: var(--ut-gray); margin-bottom: 12px; line-height: 1.9; }
+  .accountbox p strong { color: var(--ut-yellow); }
+  .accountbox .acctrow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .accountbox input {
+    background: #000; border: 2px solid var(--ut-white); color: var(--ut-white);
+    font-family: inherit; font-size: 11px; padding: 10px 12px; border-radius: 0;
+    flex: 1 1 180px; max-width: 300px;
+  }
+  .accountbox input:focus { border-color: var(--ut-yellow); outline: none; }
+  .accountbox button {
+    background: #000; border: 2px solid var(--ut-white); color: var(--ut-white);
+    font-family: inherit; font-size: 11px; padding: 10px 16px; cursor: pointer; border-radius: 0;
+  }
+  .accountbox button:hover { border-color: var(--ut-yellow); color: var(--ut-yellow); }
+  .accountbox #acctMsg { color: #8affc1; margin: 12px 0 0; min-height: 12px; }
   /* ---------- recent + filter bar (hub v2) ---------- */
   #recentWrap { max-width: 900px; margin: 20px auto 0; }
   #recentWrap h3 { font-size: 10px; letter-spacing: 1px; margin-bottom: 10px; color: var(--ut-white); }
@@ -238,7 +260,35 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
   <h1>* SANDBOX ARCADE</h1>
   <p id="gameCount">* 28 games. The air is filled with determination.</p>
 </header>
-<div class="name-row">Playing as <strong id="pname">…</strong><button id="rename">change</button> &nbsp;·&nbsp; 💎 <strong id="gemsBal">0</strong> Gems</div>
+<div class="name-row">Playing as <strong id="pname">…</strong><span id="nameBtns"><button id="rename">change</button></span> &nbsp;·&nbsp; 💎 <strong id="gemsBal">0</strong> Gems</div>
+
+<div id="accountPanel" class="accountbox" style="display:none">
+  <div id="acctSignedOut">
+    <h3>🪪 * ARCADE ACCOUNT</h3>
+    <p>* an account keeps your scores yours, even if you change your name. usernames are unique — no two players can share one. basic security: pick a username and a password, that's it.</p>
+    <div class="acctrow">
+      <input id="acctUser" type="text" placeholder="* username" autocomplete="username" maxlength="20">
+      <input id="acctPass" type="password" placeholder="* password" autocomplete="current-password">
+    </div>
+    <div class="acctrow" style="margin-top:10px">
+      <button id="acctSignUp">CREATE ACCOUNT</button>
+      <button id="acctSignIn">SIGN IN</button>
+    </div>
+  </div>
+  <div id="acctSignedIn" style="display:none">
+    <h3>🪪 * YOUR ACCOUNT</h3>
+    <p>signed in as <strong id="acctName"></strong></p>
+    <div class="acctrow">
+      <input id="acctNewName" type="text" placeholder="* display name" maxlength="20">
+    </div>
+    <div class="acctrow" style="margin-top:10px">
+      <button id="acctSaveName">SAVE NAME</button>
+      <button id="acctSignOut">SIGN OUT</button>
+    </div>
+    <p>* changing your display name updates every leaderboard at once — your scores stay with your account.</p>
+  </div>
+  <p id="acctMsg"></p>
+</div>
 
 <div class="tabs">
   <button id="tabNormal" class="active">🏠 NORMAL PAGE</button>
@@ -357,10 +407,81 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
   const me = Arcade.playerName();
   document.getElementById("pname").textContent = me;
   try { document.getElementById("gemsBal").textContent = (Arcade.gems ? Arcade.gems.get() : 0); } catch (e) {}
-  document.getElementById("rename").addEventListener("click", function () {
-    try { localStorage.removeItem("arcade_name"); } catch (e) {}
-    document.getElementById("pname").textContent = Arcade.playerName();
+
+  /* ---------- accounts ---------- */
+  var acctPanel = document.getElementById("accountPanel");
+  var acctMsg = document.getElementById("acctMsg");
+  function acctShow(msg, isErr) {
+    if (!acctMsg) return;
+    acctMsg.textContent = msg || "";
+    acctMsg.style.color = isErr ? "#ff6b6b" : "#8affc1";
+  }
+  function acctRender() {
+    var s = (Arcade.account && Arcade.account.session()) || null;
+    var btns = document.getElementById("nameBtns");
+    if (s) {
+      btns.innerHTML = '<button id="acctBtn">account</button>';
+      document.getElementById("acctBtn").addEventListener("click", function () {
+        var open = acctPanel.style.display === "none";
+        acctPanel.style.display = open ? "block" : "none";
+        document.getElementById("acctSignedIn").style.display = "block";
+        document.getElementById("acctSignedOut").style.display = "none";
+        document.getElementById("acctName").textContent = s.displayName;
+        document.getElementById("acctNewName").value = s.displayName;
+        acctShow("");
+      });
+    } else {
+      btns.innerHTML = '<button id="rename">change</button> <button id="acctBtn">sign in / create account</button>';
+      document.getElementById("rename").addEventListener("click", function () {
+        try { localStorage.removeItem("arcade_name"); } catch (e) {}
+        document.getElementById("pname").textContent = Arcade.playerName();
+      });
+      document.getElementById("acctBtn").addEventListener("click", function () {
+        var open = acctPanel.style.display === "none";
+        acctPanel.style.display = open ? "block" : "none";
+        document.getElementById("acctSignedIn").style.display = "none";
+        document.getElementById("acctSignedOut").style.display = "block";
+        acctShow("");
+      });
+    }
+  }
+  document.getElementById("acctSignUp").addEventListener("click", function () {
+    var u = document.getElementById("acctUser").value.trim();
+    var p = document.getElementById("acctPass").value;
+    acctShow("creating your account…");
+    Arcade.account.signUp(u, p).then(function () { location.reload(); }).catch(function (e) {
+      var c = (e && e.code) || "";
+      acctShow(
+        c === "username_taken" ? "that username is already taken — pick another one." :
+        c === "invalid_username" ? "usernames are 3–20 letters, numbers or _ ." :
+        c === "invalid_password" ? "password needs to be at least 4 characters." :
+        "couldn't create the account — are you online?", true);
+    });
   });
+  document.getElementById("acctSignIn").addEventListener("click", function () {
+    var u = document.getElementById("acctUser").value.trim();
+    var p = document.getElementById("acctPass").value;
+    acctShow("signing in…");
+    Arcade.account.signIn(u, p).then(function () { location.reload(); }).catch(function (e) {
+      var c = (e && e.code) || "";
+      acctShow(c === "invalid_login" ? "wrong username or password." : "couldn't sign in — are you online?", true);
+    });
+  });
+  document.getElementById("acctSaveName").addEventListener("click", function () {
+    var n = document.getElementById("acctNewName").value.trim();
+    if (!n) { acctShow("type a display name first.", true); return; }
+    acctShow("saving…");
+    Arcade.account.setDisplayName(n).then(function (ok) {
+      if (ok) {
+        document.getElementById("pname").textContent = n;
+        acctShow("name saved — every leaderboard shows it now.");
+      } else acctShow("couldn't save — try signing in again.", true);
+    }).catch(function () { acctShow("couldn't save — are you online?", true); });
+  });
+  document.getElementById("acctSignOut").addEventListener("click", function () {
+    Arcade.account.signOut().then(function () { location.reload(); });
+  });
+  acctRender();
 
   /* ---------- favorites + recently played (browser-local) ---------- */
   function lsGet(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; } catch (e) { return fallback; } }

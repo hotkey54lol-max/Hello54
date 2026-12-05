@@ -193,19 +193,26 @@ window.Arcade = (function () {
   });
 
   // POST a score. Silently ignore all failures.
+  // Signed in: the score is stamped with the account id, so it stays
+  // with the player even if they change their display name. Guest:
+  // the old behaviour — the score is saved under the local name.
   async function saveScore(gameId, playerName, score) {
     try {
       const s = Math.round(Number(score));
       if (!isFinite(s)) return;
       _gemsAward(String(gameId), s); // Gems are local-only, so they still pay out offline.
+      const sess = _accountStore();
+      const body = sess
+        ? { game_id: String(gameId), player_id: sess.id, score: s }
+        : {
+            game_id: String(gameId),
+            player_name: String(playerName || "anon").slice(0, 24),
+            score: s,
+          };
       await fetch(SUPABASE_URL + "/rest/v1/game_scores", {
         method: "POST",
         headers: Object.assign(baseHeaders(), { Prefer: "return=minimal" }),
-        body: JSON.stringify({
-          game_id: String(gameId),
-          player_name: String(playerName || "anon").slice(0, 24),
-          score: s,
-        }),
+        body: JSON.stringify(body),
       });
     } catch (e) {
       /* offline or table not created yet — game keeps working */
@@ -213,16 +220,16 @@ window.Arcade = (function () {
   }
 
   // GET top scores for a game, highest first. Returns [] on any failure.
+  // Reads through the top_scores function so account scores show their
+  // current display name (a rename updates every leaderboard at once).
   async function getScores(gameId, limit) {
     limit = limit || 5;
     try {
-      const url =
-        SUPABASE_URL +
-        "/rest/v1/game_scores?game_id=eq." +
-        encodeURIComponent(gameId) +
-        "&select=player_name,score&order=score.desc&limit=" +
-        encodeURIComponent(limit);
-      const r = await fetch(url, { headers: baseHeaders() });
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/top_scores", {
+        method: "POST",
+        headers: baseHeaders(),
+        body: JSON.stringify({ p_game_id: String(gameId), p_limit: limit }),
+      });
       if (!r.ok) return [];
       const rows = await r.json();
       return Array.isArray(rows) ? rows : [];
@@ -316,7 +323,10 @@ window.Arcade = (function () {
   }
 
   // Returns the player's arcade name, prompting once and caching in localStorage.
+  // Signed in: the account's display name (no prompt — the account is the identity).
   function playerName() {
+    const acct = accountDisplayName();
+    if (acct) return acct;
     try {
       let n = localStorage.getItem("arcade_name");
       if (!n) {
@@ -328,6 +338,109 @@ window.Arcade = (function () {
     } catch (e) {
       return "Player1";
     }
+  }
+
+  /* ================= Player accounts =================
+   * Basic accounts (not commercial security): a username + password
+   * gives a player a stable identity, so scores stay tied to the
+   * account even when the display name changes. Usernames are unique
+   * (case-insensitive — "Joslyn" and "joslyn" are the same account).
+   * Passwords are hashed in the database by SECURITY DEFINER
+   * functions (create_player / sign_in_player) — the anon key can
+   * never read the players table, and no password ever sits in the
+   * site's code. A session token proves the browser owns the account
+   * (needed to change the display name). Guests keep the old
+   * name-only behaviour: scores saved under their local name.
+   */
+  const ACCOUNT_ID_KEY = "arcade_player_id";
+  const ACCOUNT_TOKEN_KEY = "arcade_player_token";
+  const ACCOUNT_NAME_KEY = "arcade_player_name";
+
+  function _accountStore() {
+    try {
+      const id = localStorage.getItem(ACCOUNT_ID_KEY);
+      const token = localStorage.getItem(ACCOUNT_TOKEN_KEY);
+      const name = localStorage.getItem(ACCOUNT_NAME_KEY);
+      if (!id || !token) return null;
+      return { id: id, token: token, displayName: name || "" };
+    } catch (e) { return null; }
+  }
+  function _accountSave(id, token, displayName) {
+    try {
+      localStorage.setItem(ACCOUNT_ID_KEY, String(id));
+      localStorage.setItem(ACCOUNT_TOKEN_KEY, String(token));
+      localStorage.setItem(ACCOUNT_NAME_KEY, String(displayName || ""));
+    } catch (e) {}
+  }
+  function _accountClear() {
+    try {
+      localStorage.removeItem(ACCOUNT_ID_KEY);
+      localStorage.removeItem(ACCOUNT_TOKEN_KEY);
+      localStorage.removeItem(ACCOUNT_NAME_KEY);
+    } catch (e) {}
+  }
+  // The signed-in account, or null. { id, token, displayName }.
+  function accountSession() { return _accountStore(); }
+  function accountDisplayName() {
+    const s = _accountStore();
+    return s ? s.displayName : null;
+  }
+  async function _rpcAccount(fn, body) {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      headers: baseHeaders(),
+      body: JSON.stringify(body),
+    });
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    if (!r.ok) {
+      const msg = (data && data.message) || "request failed";
+      const err = new Error(msg);
+      err.code = msg;
+      throw err;
+    }
+    return data;
+  }
+  // Create an account. Throws with code 'username_taken' if the name
+  // is already used, 'invalid_username' / 'invalid_password' otherwise.
+  async function signUp(username, password) {
+    const rows = await _rpcAccount("create_player", { p_username: username, p_password: password });
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || !row.player_id) throw new Error("signup failed");
+    _accountSave(row.player_id, row.session_token, row.display_name);
+    return { id: row.player_id, displayName: row.display_name };
+  }
+  // Sign in. Throws with code 'invalid_login' on a wrong name/password.
+  async function signIn(username, password) {
+    const rows = await _rpcAccount("sign_in_player", { p_username: username, p_password: password });
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || !row.player_id) throw new Error("invalid_login");
+    _accountSave(row.player_id, row.session_token, row.display_name);
+    return { id: row.player_id, displayName: row.display_name };
+  }
+  // Sign out: delete the session on the server, then forget it locally.
+  async function signOut() {
+    const s = _accountStore();
+    if (s) {
+      try { await _rpcAccount("sign_out_player", { p_session_token: s.token }); } catch (e) {}
+    }
+    _accountClear();
+  }
+  // Change the account's display name. Every leaderboard shows the new
+  // name at once, because scores are tied to the account, not the name.
+  async function setDisplayName(name) {
+    const s = _accountStore();
+    if (!s) return false;
+    const ok = await _rpcAccount("update_player_display_name", {
+      p_player_id: s.id,
+      p_session_token: s.token,
+      p_display_name: name,
+    });
+    if (ok === true) {
+      _accountSave(s.id, s.token, String(name).trim());
+      return true;
+    }
+    return false;
   }
 
   /* ================= Live event engine =================
@@ -840,9 +953,15 @@ window.Arcade = (function () {
   const SCORES_URL = SUPABASE_URL + "/rest/v1/game_scores";
 
   // GET every score row (up to 1000), highest first. Returns [] on failure.
+  // Reads through all_scores_resolved so account scores show their
+  // current display name (same shape as the old direct table read).
   async function getAllScores() {
     try {
-      const r = await fetch(SCORES_URL + "?select=game_id,player_name,score&order=score.desc&limit=1000", { headers: baseHeaders() });
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/all_scores_resolved", {
+        method: "POST",
+        headers: baseHeaders(),
+        body: JSON.stringify({}),
+      });
       if (!r.ok) return [];
       const rows = await r.json();
       return Array.isArray(rows) ? rows : [];
@@ -1299,13 +1418,10 @@ window.Arcade = (function () {
     if (_aiLiveCache) return _aiLiveCache;
     const lines = [];
     try {
-      const r = await fetch(SUPABASE_URL + "/rest/v1/game_scores?select=game_id,player_name,score&order=score.desc&limit=400", { headers: baseHeaders() });
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/top_score_per_game", { method: "POST", headers: baseHeaders(), body: JSON.stringify({}) });
       if (r.ok) {
         const rows = await r.json();
-        const seen = {};
         for (const row of rows) {
-          if (seen[row.game_id]) continue;
-          seen[row.game_id] = true;
           const t = AI_GAME_TITLES[row.game_id] || row.game_id;
           lines.push("- " + t + ": top score " + row.score + " by " + row.player_name);
         }
@@ -1870,7 +1986,7 @@ window.Arcade = (function () {
    * to the same new value, or every open page will nag/reload forever.
    * Pages can opt out with window.ARCADE_NO_UPDATE=true.
    */
-  const ARCADE_BUILD = "2026-12-05.01";
+  const ARCADE_BUILD = "2026-12-05.02";
   let _updateHandled = false;
 
   function _siteBase() {
@@ -2131,6 +2247,14 @@ window.Arcade = (function () {
       spend: spendGems,
     },
     playerName: playerName,
+    account: {
+      session: accountSession,
+      displayName: accountDisplayName,
+      signUp: signUp,
+      signIn: signIn,
+      signOut: signOut,
+      setDisplayName: setDisplayName,
+    },
     events: eventsApi,
     chat: chatApi,
     storyteller: {
