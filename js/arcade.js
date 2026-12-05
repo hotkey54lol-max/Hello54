@@ -1870,7 +1870,7 @@ window.Arcade = (function () {
    * to the same new value, or every open page will nag/reload forever.
    * Pages can opt out with window.ARCADE_NO_UPDATE=true.
    */
-  const ARCADE_BUILD = "2026-12-04.04";
+  const ARCADE_BUILD = "2026-12-05.01";
   let _updateHandled = false;
 
   function _siteBase() {

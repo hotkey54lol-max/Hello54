@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <!-- Arcade Studio thumb — matches the editor's dark #1e1e1e UI and blue #0078d7 accent -->
+  <rect width="640" height="400" fill="#1e1e1e"/>
+  <!-- top bar -->
+  <rect x="0" y="0" width="640" height="44" fill="#232323"/>
+  <rect x="0" y="44" width="640" height="2" fill="#111111"/>
+  <circle cx="24" cy="22" r="7" fill="#ff5f57"/><circle cx="46" cy="22" r="7" fill="#febc2e"/><circle cx="68" cy="22" r="7" fill="#28c840"/>
+  <text x="96" y="28" font-family="sans-serif" font-size="17" font-weight="700" fill="#ffffff">Arcade Studio</text>
+  <text x="220" y="28" font-family="sans-serif" font-size="13" fill="#888888">Untitled Place</text>
+  <!-- play button -->
+  <rect x="520" y="9" width="96" height="26" rx="3" fill="#0078d7"/>
+  <polygon points="548,15 548,29 562,22" fill="#ffffff"/>
+  <text x="570" y="27" font-family="sans-serif" font-size="13" font-weight="600" fill="#ffffff">Play</text>
+  <!-- toolbar -->
+  <rect x="0" y="46" width="640" height="34" fill="#252526"/>
+  <g font-family="sans-serif" font-size="12" fill="#cccccc">
+    <rect x="12" y="53" width="64" height="20" rx="3" fill="#0078d7"/><text x="44" y="67" text-anchor="middle" fill="#ffffff">Select</text>
+    <rect x="84" y="53" width="64" height="20" rx="3" fill="#3a3a3a"/><text x="116" y="67" text-anchor="middle">Move</text>
+    <rect x="156" y="53" width="64" height="20" rx="3" fill="#3a3a3a"/><text x="188" y="67" text-anchor="middle">Rotate</text>
+    <rect x="228" y="53" width="64" height="20" rx="3" fill="#3a3a3a"/><text x="260" y="67" text-anchor="middle">Scale</text>
+  </g>
+  <g font-family="sans-serif" font-size="12" fill="#cccccc">
+    <rect x="340" y="53" width="76" height="20" rx="3" fill="#3a3a3a"/><text x="378" y="67" text-anchor="middle">+ Block</text>
+    <rect x="424" y="53" width="76" height="20" rx="3" fill="#3a3a3a"/><text x="462" y="67" text-anchor="middle">+ Sphere</text>
+    <rect x="508" y="53" width="76" height="20" rx="3" fill="#3a3a3a"/><text x="546" y="67" text-anchor="middle">+ Cylinder</text>
+  </g>
+  <!-- explorer panel -->
+  <rect x="0" y="80" width="150" height="320" fill="#252526"/>
+  <text x="12" y="104" font-family="sans-serif" font-size="11" font-weight="700" fill="#888888">EXPLORER</text>
+  <g font-family="sans-serif" font-size="13" fill="#dddddd">
+    <text x="12" y="132" fill="#ffffff" font-weight="700">v Workspace</text>
+    <text x="28" y="158">&gt; Baseplate</text>
+    <rect x="12" y="166" width="126" height="22" fill="#094771"/>
+    <text x="28" y="181" fill="#ffffff">v Red Block</text>
+    <text x="28" y="208">&gt; Blue Sphere</text>
+    <text x="28" y="234">&gt; Yellow Cylinder</text>
+    <text x="28" y="260">&gt; SpawnLocation</text>
+  </g>
+  <!-- viewport: baseplate in perspective -->
+  <g>
+    <polygon points="200,340 600,340 560,180 240,180" fill="#3d9b4f"/>
+    <polygon points="200,340 600,340 560,180 240,180" fill="none" stroke="#2c7a3a" stroke-width="2"/>
+    <!-- grid lines -->
+    <g stroke="#2c7a3a" stroke-width="1.5">
+      <line x1="280" y1="180" x2="260" y2="340"/><line x1="360" y1="180" x2="340" y2="340"/>
+      <line x1="440" y1="180" x2="440" y2="340"/><line x1="520" y1="180" x2="540" y2="340"/>
+      <line x1="228" y1="220" x2="580" y2="220"/><line x1="216" y1="260" x2="592" y2="260"/>
+      <line x1="206" y1="300" x2="598" y2="300"/>
+    </g>
+    <!-- yellow cylinder -->
+    <ellipse cx="500" cy="252" rx="34" ry="12" fill="#e8c85a"/>
+    <rect x="466" y="200" width="68" height="52" fill="#e8c85a"/>
+    <ellipse cx="500" cy="200" rx="34" ry="12" fill="#f5d76e"/>
+    <!-- blue sphere -->
+    <circle cx="300" cy="240" r="34" fill="#0078d7"/>
+    <ellipse cx="288" cy="228" rx="12" ry="8" fill="#5cb3ff" opacity="0.8"/>
+    <!-- red block, selected -->
+    <rect x="360" y="180" width="80" height="80" fill="#d43d3d"/>
+    <rect x="360" y="180" width="80" height="80" fill="none" stroke="#00a2ff" stroke-width="4"/>
+    <rect x="352" y="172" width="12" height="12" fill="#ffffff" stroke="#00a2ff" stroke-width="2"/>
+    <rect x="432" y="172" width="12" height="12" fill="#ffffff" stroke="#00a2ff" stroke-width="2"/>
+    <rect x="352" y="256" width="12" height="12" fill="#ffffff" stroke="#00a2ff" stroke-width="2"/>
+    <rect x="432" y="256" width="12" height="12" fill="#ffffff" stroke="#00a2ff" stroke-width="2"/>
+  </g>
+  <!-- properties panel hint -->
+  <rect x="0" y="360" width="640" height="40" fill="#232323" opacity="0.9"/>
+  <text x="320" y="385" font-family="sans-serif" font-size="13" fill="#888888" text-anchor="middle">Build your own game in 3D — start on a baseplate</text>
+</svg>

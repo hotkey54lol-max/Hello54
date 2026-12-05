@@ -323,8 +323,8 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
     { id: "demolition-day", emoji: "💥", title: "Demolition Day", cat: "action", sub: "* PROJECT NEXUS — timed demolition challenges. Towers, dominoes, bombs. Earn stars, top the boards." },
     { id: "red-light-green-legs", emoji: "🚦", title: "Red Light, Green Legs", cat: "chill", sub: "* 4 spider-bots. 0 instructions. Oliver, Aria, Sophia and Albert teach themselves to walk, run and freeze on red — you just watch." },
     { id: "the-experience", emoji: "🎧", title: "The Experience", cat: "chill", sub: "* NOT A GAME — a listening room. Upload your own music and listen, or press play on the built-in track." },
-    { id: "speedrun-crate-opener", emoji: "📦", title: "Speedrun Crate Opener", cat: "action", thumb: "img/thumbs/speedrun-crate-opener.jpg", sub: "* TTD Speed Run Crate — same 75% / 24% / 1% odds. Crates cost 200 Gems. Chase the 1% Godly Titan Fast Armored Cameraman." },
-    { id: "arcade-studio", emoji: "🛠️", title: "Arcade Studio", cat: "action", sub: "* Build your own game in 3D — start on a baseplate, submit it, and Hamza approves the best ones for the homepage." },
+    { id: "speedrun-crate-opener", emoji: "📦", title: "Speedrun Crate Opener", cat: "action", thumb: "img/thumbs/speedrun-crate-opener.svg", sub: "* TTD Speed Run Crate — same 75% / 24% / 1% odds. Crates cost 200 Gems. Chase the 1% Godly Titan Fast Armored Cameraman." },
+    { id: "arcade-studio", emoji: "🛠️", title: "Arcade Studio", cat: "action", thumb: "img/thumbs/arcade-studio.svg", sub: "* Build your own game in 3D — start on a baseplate, submit it, and Hamza approves the best ones for the homepage." },
     { id: "snake",       emoji: "🐍", title: "Snake", cat: "classics" },
     { id: "2048",        emoji: "🔢", title: "2048", cat: "puzzle" },
     { id: "minesweeper", emoji: "💣", title: "Minesweeper", cat: "puzzle" },
@@ -527,7 +527,7 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
     rows.slice(0, 10).forEach(function (r, i) {
       const li = document.createElement("li");
       li.innerHTML =
-        '<span><span class="rank">' + (medals[i] || (i + 1) + ".") + '</span><img class="hofthumb" src="img/thumbs/' + r.id + '.jpg" alt="">' + r.game + ' <span class="who">— ' +
+        '<span><span class="rank">' + (medals[i] || (i + 1) + ".") + '</span><img class="hofthumb" src="' + (BY_ID[r.id] && BY_ID[r.id].thumb ? BY_ID[r.id].thumb : 'img/thumbs/' + r.id + '.jpg') + '" alt="">' + r.game + ' <span class="who">— ' +
         r.name + "</span></span>" +
         '<span class="pts">' + r.score + "</span>";
       hof.appendChild(li);
