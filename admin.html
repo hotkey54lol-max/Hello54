@@ -143,6 +143,12 @@
     </div>
 
     <div class="card">
+      <h2>* RELAX MODE</h2>
+      <button class="cyan" id="relaxToggle">relax mode: …</button>
+      <p class="sub" style="margin:10px 0 0">on New Year's Eve (Dec 31, visitor local time) every game shows "It's new year's eve, why not relax instead?" instead of the game. controlled through Supabase</p>
+    </div>
+
+    <div class="card">
       <h2>* ARCADE GUIDE (AI)</h2>
       <button class="cyan" id="aiToggle">🤖 guide: …</button>
       <p class="sub" style="margin:10px 0 0">the 🤖 ask-the-arcade button on every page. off = hidden for everyone, everywhere</p>
@@ -394,6 +400,8 @@
     panel.style.display = "block";
     loadLog();
     setInterval(loadLog, 5000);
+    refreshRelaxToggle();
+    setInterval(refreshRelaxToggle, 5000);
     refreshChatToggle();
     setInterval(refreshChatToggle, 5000);
     refreshStoryToggle();
@@ -482,6 +490,20 @@
     });
   });
 
+  function refreshRelaxToggle() {
+    Arcade.relax.enabled().then(function (on) {
+      var b = document.getElementById("relaxToggle");
+      b.textContent = on ? "relax mode: ON — tap to disable" : "relax mode: OFF — tap to enable";
+    });
+  }
+  document.getElementById("relaxToggle").addEventListener("click", function () {
+    Arcade.relax.enabled().then(function (on) {
+      Arcade.relax.setEnabled(!on).then(function (ok) {
+        toast(ok ? ("relax mode " + (!on ? "enabled" : "disabled")) : "failed — offline?");
+        refreshRelaxToggle();
+      });
+    });
+  });
   function refreshChatToggle() {
     Arcade.chat.enabled().then(function (on) {
       var b = document.getElementById("chatToggle");
