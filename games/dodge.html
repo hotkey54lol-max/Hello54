@@ -2,6 +2,69 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<!-- relax-mode: New Year's Eve, controlled via Supabase site_settings.relax_mode -->
+<script>
+(function () {
+  try {
+    var now = new Date(); /* visitor local time */
+    if (!(now.getMonth() === 11 && now.getDate() === 31)) return;
+    var game = (location.pathname.split("/").pop() || "game");
+    var seenKey = "relax-seen-" + now.getFullYear() + "-" + game;
+    var cacheKey = "relax-mode-cache";
+    document.documentElement.style.visibility = "hidden";
+    var done = false;
+    function show() {
+      if (done) return; done = true;
+      var seen = false;
+      try {
+        seen = !!localStorage.getItem(seenKey);
+        localStorage.setItem(seenKey, "1");
+        localStorage.setItem(cacheKey, "true");
+      } catch (e) {}
+      function render() {
+        var d = document.createElement("div");
+        d.id = "relaxOverlay";
+        d.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#000;color:#fff;" +
+          "display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;" +
+          "font-family:'Press Start 2P',monospace;visibility:visible";
+        /* Carol's red: her Chapter 4 line uses \cR, which obj_writer maps to c_red = #ff0000 */
+        d.innerHTML = seen
+          ? '<div style="font-size:clamp(28px,9vw,64px);line-height:1.6"><span style="color:#ff0000">RELAX</span>.</div>'
+          : '<div style="font-size:clamp(15px,4.8vw,30px);line-height:2">It\'s new year\'s eve, why not <span style="color:#ff0000">relax</span> instead?</div>';
+        document.body.appendChild(d);
+        document.body.style.overflow = "hidden";
+        document.documentElement.style.visibility = "";
+      }
+      if (document.body) render();
+      else document.addEventListener("DOMContentLoaded", render);
+    }
+    function allow() {
+      if (done) return; done = true;
+      document.documentElement.style.visibility = "";
+    }
+    var cached = false;
+    try { cached = localStorage.getItem(cacheKey) === "true"; } catch (e) {}
+    var timer = setTimeout(function () { cached ? show() : allow(); }, 2500);
+    fetch("https://enwfbvktwxcgintcapep.supabase.co/rest/v1/site_settings?key=eq.relax_mode&select=value&limit=1", {
+      headers: { apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVud2Zidmt0d3hjZ2ludGNhcGVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNTg2ODcsImV4cCI6MjEwNzkzNDY4N30.jeIMyCpX7mCTqs_XTdZficaun2sIDveOo8t1oP5FsyU", Authorization: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVud2Zidmt0d3hjZ2ludGNhcGVwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIzNTg2ODcsImV4cCI6MjEwNzkzNDY4N30.jeIMyCpX7mCTqs_XTdZficaun2sIDveOo8t1oP5FsyU" }
+    }).then(function (r) {
+      if (!r.ok) throw new Error("bad");
+      return r.json();
+    }).then(function (rows) {
+      clearTimeout(timer);
+      var on = !!(rows && rows[0] && String(rows[0].value).toLowerCase() === "true");
+      try { localStorage.setItem(cacheKey, on ? "true" : "false"); } catch (e) {}
+      if (on) show(); else allow();
+    }).catch(function () {
+      clearTimeout(timer);
+      if (cached) show(); else allow();
+    });
+  } catch (e) {
+    document.documentElement.style.visibility = "";
+  }
+})();
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dodge — Sandbox Arcade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
