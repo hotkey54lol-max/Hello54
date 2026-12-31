@@ -870,7 +870,7 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
     var month = now.getMonth(); // 0 = Jan, 11 = Dec
     var date = now.getDate();
 
-    if (month === 11 && date === 31) {
+    if (month === 11 && date === 31 && now.getHours() >= 23) {
       // Countdown to local midnight, Jan 1 of next year.
       var target = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
       var ms = target - now;
