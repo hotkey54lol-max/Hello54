@@ -1876,6 +1876,25 @@ window.Arcade = (function () {
     return setSetting(STORY_SETTING_KEY, on ? "true" : "false");
   }
 
+  /* ================= Relax mode (New Year's Eve) =================
+   * Admin flips site_settings.relax_mode; while on, every game page
+   * checks it on Dec 31 (visitor local time) and shows the relax
+   * message instead of the game. See the relax-mode snippet injected
+   * at the top of each games/*.html.
+   */
+  const RELAX_SETTING_KEY = "relax_mode";
+
+  async function getRelaxEnabled() {
+    try {
+      const v = await getSetting(RELAX_SETTING_KEY);
+      return String(v).toLowerCase() === "true";
+    } catch (e) { return false; }
+  }
+
+  async function setRelaxEnabled(on) {
+    return setSetting(RELAX_SETTING_KEY, on ? "true" : "false");
+  }
+
   async function _storyGenerate(prompt) {
     try {
       const r = await fetch(STORY_FN_URL, {
@@ -2271,6 +2290,10 @@ window.Arcade = (function () {
       add: pdAdd,
       remove: pdRemove,
       setActive: pdSetActive,
+    },
+    relax: {
+      enabled: getRelaxEnabled,
+      setEnabled: setRelaxEnabled,
     },
     settings: settingsApi,
     scores: {
