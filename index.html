@@ -747,5 +747,147 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
   if (location.hash === "#lua") showLua();
 })();
 </script>
+<style>
+  /* ---------- New Year countdown (local time, Dec 31 -> Jan 1) ---------- */
+  #newYearOverlay {
+    position: fixed; inset: 0; z-index: 2147483647;
+    background: #000;
+    color: #fff;
+    font-family: "Press Start 2P", monospace;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 24px 16px;
+    overflow: hidden;
+  }
+  #newYearOverlay::before {
+    content: ""; position: absolute; inset: -60px 0 0 0; pointer-events: none;
+    background-image:
+      radial-gradient(2px 2px at 40px 60px, rgba(255,255,255,.8) 50%, transparent 51%),
+      radial-gradient(1px 1px at 160px 120px, rgba(255,255,0,.7) 50%, transparent 51%),
+      radial-gradient(2px 2px at 280px 40px, rgba(255,255,255,.6) 50%, transparent 51%),
+      radial-gradient(1px 1px at 90px 200px, rgba(255,255,255,.5) 50%, transparent 51%),
+      radial-gradient(2px 2px at 330px 180px, rgba(255,0,0,.55) 50%, transparent 51%);
+    background-size: 380px 260px;
+    animation: nyStarDrift 24s linear infinite;
+  }
+  @keyframes nyStarDrift { from { transform: translateY(0); } to { transform: translateY(260px); } }
+  #newYearOverlay .ny-heart { color: #ff0000; font-size: clamp(1.4rem, 7vw, 2.6rem); line-height: 1; margin-bottom: 22px; position: relative; animation: nyPulse 1s ease-in-out infinite; }
+  @keyframes nyPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+  #newYearOverlay .ny-title {
+    position: relative;
+    font-size: clamp(1rem, 5.5vw, 2rem);
+    line-height: 1.7; letter-spacing: 2px;
+    text-shadow: 0 0 22px rgba(255,255,0,.45), 0 0 3px rgba(255,255,255,.7);
+    margin-bottom: 26px; max-width: 94vw;
+  }
+  #newYearOverlay .ny-clock {
+    position: relative;
+    font-size: clamp(2rem, 13vw, 6.5rem);
+    line-height: 1.15; letter-spacing: 2px;
+    color: #ffff00;
+    border: 4px solid #fff;
+    padding: clamp(14px, 4vw, 30px) clamp(10px, 4vw, 34px);
+    background: #000;
+    box-shadow: 0 0 34px rgba(255,255,0,.35), inset 0 0 24px rgba(255,255,0,.12);
+    max-width: 96vw; white-space: nowrap;
+  }
+  #newYearOverlay .ny-year {
+    position: relative;
+    font-size: clamp(2.6rem, 16vw, 7.5rem);
+    line-height: 1.15; color: #ffff00;
+    text-shadow: 0 0 34px rgba(255,255,0,.55);
+  }
+  #newYearOverlay .ny-sub {
+    position: relative; margin-top: 26px;
+    font-size: clamp(9px, 2.8vw, 12px); line-height: 1.9; color: #fff;
+    max-width: 92vw;
+  }
+  #newYearOverlay .ny-tz { color: #ffff00; }
+  @media (prefers-reduced-motion: reduce) {
+    #newYearOverlay::before, #newYearOverlay .ny-heart { animation: none; }
+  }
+</style>
+<script>
+(function () {
+  "use strict";
+  // 🎆 New Year countdown: uses the visitor's own device clock / local timezone.
+  // Local Dec 31: full-screen countdown to local midnight (Jan 1).
+  // Local Jan 1, first hour: HAPPY NEW YEAR, then it removes itself.
+  // Every other date/time: nothing.
+  var overlay = null;
+  var mode = ""; // "", "countdown", or "happy"
+  var prevOverflow = "";
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function tzName() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch (e) { return ""; }
+  }
+
+  function build(kind, year) {
+    remove();
+    mode = kind;
+    overlay = document.createElement("div");
+    overlay.id = "newYearOverlay";
+    overlay.setAttribute("role", "timer");
+    overlay.setAttribute("aria-live", "off");
+    var tz = tzName();
+    var sub = "Counting down in your local time" +
+      (tz ? ' <span class="ny-tz">(' + tz.replace(/</g, "&lt;") + ")</span>" : "");
+    if (kind === "countdown") {
+      overlay.innerHTML =
+        '<div class="ny-heart" aria-hidden="true">♥</div>' +
+        '<div class="ny-title">NEW YEAR<br>COUNTDOWN</div>' +
+        '<div class="ny-clock" id="nyClock">--:--:--</div>' +
+        '<div class="ny-sub">' + sub + "</div>";
+    } else {
+      overlay.innerHTML =
+        '<div class="ny-heart" aria-hidden="true">♥</div>' +
+        '<div class="ny-title">🎆 HAPPY NEW YEAR! 🎆</div>' +
+        '<div class="ny-year">' + year + "</div>" +
+        '<div class="ny-sub">' + sub + "</div>";
+    }
+    document.body.appendChild(overlay);
+    prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+
+  function remove() {
+    if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    overlay = null;
+    mode = "";
+    document.body.style.overflow = prevOverflow;
+  }
+
+  function tick() {
+    var now = new Date(); // visitor's local time
+    var month = now.getMonth(); // 0 = Jan, 11 = Dec
+    var date = now.getDate();
+
+    if (month === 11 && date === 31) {
+      // Countdown to local midnight, Jan 1 of next year.
+      var target = new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0);
+      var ms = target - now;
+      if (ms <= 0) { build("happy", now.getFullYear() + 1); return; }
+      if (mode !== "countdown") build("countdown", now.getFullYear() + 1);
+      var totalSec = Math.ceil(ms / 1000);
+      var h = Math.floor(totalSec / 3600);
+      var m = Math.floor((totalSec % 3600) / 60);
+      var s = totalSec % 60;
+      var clock = document.getElementById("nyClock");
+      if (clock) clock.textContent = pad(h) + ":" + pad(m) + ":" + pad(s);
+    } else if (month === 0 && date === 1 && now.getHours() < 1) {
+      if (mode !== "happy") build("happy", now.getFullYear());
+    } else if (overlay) {
+      remove(); // arcade comes back
+    }
+  }
+
+  tick();
+  setInterval(tick, 250);
+})();
+</script>
 </body>
 </html>
