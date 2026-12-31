@@ -14,6 +14,8 @@
     --ut-red: #ff0000;
     --ut-gray: #808080;
     --ut-dark: #333333;
+    /* actual Deltarune SOUL heart sprite (spr_heart_0, 16x16) */
+    --soul-heart: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAUklEQVR4nGNkgIL/DAz/YWxGBgZGBiwAmxomdAlsfHxqGLEpRrcFnxomXBLEArwuIAZQ7IJRA5BSHKmxgZISqeICYl2Cnk+o7wJcLsGVQyl2AQD4BhgPStA4oAAAAABJRU5ErkJggg==");
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -39,7 +41,7 @@
   }
   @keyframes starDrift { from { transform: translateY(0); } to { transform: translateY(240px); } }
   header { text-align: center; margin: 28px 0 10px; }
-  header h1::before { content: "♥ "; color: var(--ut-red); }
+  header h1::before { content: ""; display: inline-block; width: .95em; height: .95em; margin-right: .35em; vertical-align: -.1em; background-image: var(--soul-heart); background-size: contain; background-repeat: no-repeat; background-position: center; image-rendering: pixelated; }
   header h1 {
     font-size: clamp(1.1rem, 5vw, 1.7rem);
     letter-spacing: 2px;
@@ -163,7 +165,9 @@
   .card .title { font-size: 11px; line-height: 1.8; }
   .card .title::before { content: ""; }
   .card:hover .title::before, .card:active .title::before {
-    content: "♥ "; color: var(--ut-red);
+    content: ""; display: inline-block; width: 1em; height: 1em; margin-right: .4em; vertical-align: -.12em;
+    background-image: var(--soul-heart); background-size: contain; background-repeat: no-repeat; background-position: center;
+    image-rendering: pixelated;
   }
   .card .best { margin-top: 10px; font-size: 9px; color: var(--ut-gray); min-height: 1.1em; line-height: 1.8; }
   .card .best.champ { color: var(--ut-yellow); }
@@ -771,7 +775,7 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
     animation: nyStarDrift 24s linear infinite;
   }
   @keyframes nyStarDrift { from { transform: translateY(0); } to { transform: translateY(260px); } }
-  #newYearOverlay .ny-heart { color: #ff0000; font-size: clamp(1.4rem, 7vw, 2.6rem); line-height: 1; margin-bottom: 22px; position: relative; animation: nyPulse 1s ease-in-out infinite; }
+  #newYearOverlay .ny-heart { width: clamp(40px, 12vw, 56px); height: clamp(40px, 12vw, 56px); margin-bottom: 22px; position: relative; background-image: var(--soul-heart); background-size: contain; background-repeat: no-repeat; background-position: center; image-rendering: pixelated; animation: nyPulse 1s ease-in-out infinite; }
   @keyframes nyPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
   #newYearOverlay .ny-title {
     position: relative;
@@ -838,13 +842,13 @@ if (new Date().getMonth() === 11) { document.getElementById("arcadeVeil").style.
       (tz ? ' <span class="ny-tz">(' + tz.replace(/</g, "&lt;") + ")</span>" : "");
     if (kind === "countdown") {
       overlay.innerHTML =
-        '<div class="ny-heart" aria-hidden="true">♥</div>' +
+        '<div class="ny-heart" aria-hidden="true"></div>' +
         '<div class="ny-title">NEW YEAR<br>COUNTDOWN</div>' +
         '<div class="ny-clock" id="nyClock">--:--:--</div>' +
         '<div class="ny-sub">' + sub + "</div>";
     } else {
       overlay.innerHTML =
-        '<div class="ny-heart" aria-hidden="true">♥</div>' +
+        '<div class="ny-heart" aria-hidden="true"></div>' +
         '<div class="ny-title">🎆 HAPPY NEW YEAR! 🎆</div>' +
         '<div class="ny-year">' + year + "</div>" +
         '<div class="ny-sub">' + sub + "</div>";
